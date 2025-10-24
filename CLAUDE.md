@@ -32,6 +32,9 @@ Complete Material UI-based interface has been built with **client-side rendering
 
 **Location:** `src-next/components/`, `src-next/app/page.tsx`
 
+**Known Issues:**
+- ⚠️ **Category Dropdown Double-Click:** The Category dropdown in `ThreeLevelDropdowns.tsx` requires double-clicking to select options. This is a minor UX issue that does not affect functionality. Exam and Protocol dropdowns work correctly on first click. See `TODO.md` for details.
+
 ### 🚧 Phase 3: Enhancements & Testing (FUTURE)
 
 Optional improvements and testing infrastructure.
@@ -226,6 +229,9 @@ src-next/components/
 1. **Grid API Compatibility**: MUI v7 changed Grid API - migrated to Box flexbox layouts
 2. **useEffect Re-render Loop**: Removed useEffect with callback dependencies, moved to direct calls in handlers
 3. **Mustache Import**: Changed from `import * as Mustache` to `import Mustache` for ES module compatibility
+
+**Known Unresolved Issues:**
+1. **Category Dropdown Double-Click** (`ThreeLevelDropdowns.tsx`): Category dropdown requires two clicks to select options. Multiple fixes attempted (labelId association, MenuProps autoFocus, setTimeout). Root cause unknown. Low priority as it doesn't block functionality. See `TODO.md` for investigation details.
 
 **Type Safety:**
 - Zero `any` types throughout UI codebase

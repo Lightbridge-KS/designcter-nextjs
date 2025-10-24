@@ -77,11 +77,13 @@ export function ThreeLevelDropdowns({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       {/* Category Dropdown */}
       <FormControl fullWidth>
-        <InputLabel>Category</InputLabel>
+        <InputLabel id="category-label">Category</InputLabel>
         <Select
+          labelId="category-label"
           value={category}
           onChange={handleCategoryChange}
           label="Category"
+          MenuProps={{ autoFocus: false }}
         >
           {categories.map((cat) => (
             <MenuItem key={cat} value={cat}>
@@ -93,11 +95,13 @@ export function ThreeLevelDropdowns({
 
       {/* Exam Dropdown */}
       <FormControl fullWidth disabled={!category}>
-        <InputLabel>Exam</InputLabel>
+        <InputLabel id="exam-label">Exam</InputLabel>
         <Select
+          labelId="exam-label"
           value={exam}
           onChange={handleExamChange}
           label="Exam"
+          MenuProps={{ autoFocus: false }}
         >
           {exams.map((examId) => (
             <MenuItem key={examId} value={examId}>
@@ -109,11 +113,13 @@ export function ThreeLevelDropdowns({
 
       {/* Protocol Dropdown */}
       <FormControl fullWidth disabled={!exam}>
-        <InputLabel>Protocol</InputLabel>
+        <InputLabel id="protocol-label">Protocol</InputLabel>
         <Select
+          labelId="protocol-label"
           value={protocol}
           onChange={handleProtocolChange}
           label="Protocol"
+          MenuProps={{ autoFocus: false }}
         >
           {protocols.map((protocolId) => (
             <MenuItem key={protocolId} value={protocolId}>

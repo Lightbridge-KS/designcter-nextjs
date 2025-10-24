@@ -58,7 +58,7 @@ export function ProstateVolumeCalculator(): ReactNode {
               4.5 4.6)
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Normal ({'{<'}25 ml), Prominent (25-40 ml), Enlarged ({'>'}40 ml)
+              Normal ({'<'}25 ml), Prominent (25-40 ml), Enlarged ({'>'}40 ml)
             </Typography>
           </Stack>
         </Box>
