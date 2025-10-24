@@ -1,371 +1,242 @@
-# TauriNext - Context for AI Assistants
+# DesignCTER - Next.js
 
-This document provides context for AI assistants (like Claude) working on this codebase.
+This `designcter-nextjs` repository is an educational repository to create **Next.js** (Web app SPA with CSR) + **Tauri** (Desktop app) implementation of the existing `designcter` app written in Flutter.
 
-## Project Architecture
+- Flutter `designcter` app main logic source code is provided at `_designcter_flutter/`
 
-**TauriNext** is a template for building cross-platform applications that run as:
-1. **Web app** (SPA in browser)
-2. **Desktop app** (native via Tauri)
+## Project Status
 
-Both targets share the same Next.js codebase.
+### ✅ Phase 1: Business Logic Migration (COMPLETED)
 
-### Tech Stack
+All core business logic has been successfully migrated from Flutter/Dart to TypeScript with 100% feature parity.
 
-- **Frontend Framework**: Next.js 15.5.5 (App Router)
-- **UI Library**: React 19.1.0
-- **Desktop Runtime**: Tauri v2
-- **Language**: TypeScript (strict mode)
-- **Build Mode**: Static Export (CSR only, NO SSR)
+**Completed:**
+- 4 medical calculators (Mean, Spine, Volume, Adrenal Washout)
+- Protocol design system with ~56 CT + 1 MRI protocols
+- Mustache template rendering for protocol generation
+- Complete type definitions with strict TypeScript mode
+- Utility modules (parser, statistics, formatters)
 
-## Critical Constraints
+**Location:** `src-next/lib/`
 
-### 1. Static Export Mode Only
+### 🚧 Phase 2: UI Implementation (NEXT)
 
-Next.js is configured with `output: 'export'` for Tauri compatibility.
+Need to build React UI components to utilize the completed business logic services.
 
-**What this means:**
+## Business Logic Architecture
+
+### Calculator Services (`src-next/lib/services/calculator/`)
+
+Four medical calculators for emergency radiology:
+
+1. **MeanCalculator** - Dose/measurement averaging
+   ```typescript
+   import { MeanCalculator } from '@/lib/services/calculator';
+
+   const result = MeanCalculator.calculateFromString("1.5, 2.3, 3.1");
+   // Returns: "2.3"
+   ```
+
+2. **SpineCalculator** - Compression fracture severity assessment
+   ```typescript
+   import { SpineCalculator } from '@/lib/services/calculator';
+
+   const result = SpineCalculator.spineHeightLossFromString({
+     normalCm: "2.5, 2.6, 2.4",
+     collapsedCm: "1.8, 1.9, 1.7"
+   });
+   // Returns: "Moderate compression fracture (28% height loss)."
+   ```
+
+3. **VolumeCalculator** - Prostate volume from ellipsoid measurements
+   ```typescript
+   import { VolumeCalculator } from '@/lib/services/calculator';
+
+   const result = VolumeCalculator.prostateFromString("3.5, 4.2, 3.8");
+   // Returns: "Normal size of prostate gland, measuring 30 ml in volume."
+   ```
+
+4. **AdrenalWashoutCalculator** - CT washout analysis
+   ```typescript
+   import { AdrenalWashoutCalculator } from '@/lib/services/calculator';
+
+   const result = AdrenalWashoutCalculator.calculate({
+     nc: 10,
+     enh: 100,
+     delayed: 60
+   });
+   // Returns: "APW = 44.4%, RPW = 40.0%"
+   ```
+
+### Protocol Design Services (`src-next/lib/services/designcter/`)
+
+Generates CT/MRI imaging protocol templates for emergency departments.
+
+**Protocol Database:**
+- **56 CT protocols** across categories: Body, Neuro, Trauma
+- **1 MRI protocol** (Screening Whole Spine)
+- Hierarchical selection: Category → Exam → Protocol
+
+**Usage Example:**
 ```typescript
-// next.config.ts
-output: 'export',  // ← Forces static HTML generation
+import { Designer } from '@/lib/services/designcter';
+
+const designer = new Designer({
+  protocolId: 'ct_whole_abd_routine',
+  npoTime: '6 hours',
+  egfrValue: '90',
+  pregnancy: false,
+  hasETT: true,
+  refPhysicianName: 'Dr. Smith',
+  refPhysicianTel: '081-234-5678'
+});
+
+const template = designer.generate();
+// Returns: Formatted CT protocol template with all imaging details
 ```
 
-**Allowed:**
-- ✅ Client Components with `'use client'`
-- ✅ Static generation at build time
-- ✅ Client-side routing
-- ✅ Client-side data fetching (fetch, SWR, React Query)
-- ✅ Static assets in `public/`
-
-**NOT Allowed:**
-- ❌ Server Components that require runtime server
-- ❌ API Routes (`app/api/*`)
-- ❌ Server Actions
-- ❌ `getServerSideProps`, `getStaticProps` (Pages Router features)
-- ❌ Incremental Static Regeneration (ISR)
-- ❌ `revalidate` or dynamic rendering
-- ❌ Middleware
-- ❌ Edge Runtime
-
-### 2. TypeScript Strict Mode
-
-**All code must:**
-- Use explicit types (no `any`)
-- Handle null/undefined properly
-- Pass strict type checking
-
-```json
-// src-next/tsconfig.json
-"strict": true,
-"noUnusedLocals": true,
-"noUnusedParameters": true,
-```
-
-### 3. Image Handling
-
-Images are **unoptimized** (no Next.js Image Optimization API):
-
+**Protocol Data Access:**
 ```typescript
-images: {
-  unoptimized: true,  // ← Required for static export
-}
+import { CHOICE_ID_MAP, ID_DISPLAY_MAP, PROTOCOL_INFO } from '@/lib/services/designcter';
+
+// Hierarchical protocol selection
+const bodyExams = CHOICE_ID_MAP.body; // { ct_whole_abd: [...], cta_whole_abd: [...], ... }
+
+// Display names for dropdowns
+const examName = ID_DISPLAY_MAP.ct_whole_abd; // "CTWA"
+
+// Protocol details
+const protocolInfo = PROTOCOL_INFO.ct.ct_whole_abd_routine;
+// { examName, protocolName, useIVcontrast, phaseDesignText, contrastText }
 ```
 
-**When working with images:**
-- Use `next/image` component normally
-- Images will NOT be optimized at runtime
-- Pre-optimize images before adding to project
-- Images must be in `src-next/public/`
-
-## Directory Structure
+### Directory Structure
 
 ```
-taurinext/
-├── src-next/                    # Next.js application
-│   ├── app/                     # App Router
-│   │   ├── layout.tsx          # Root layout (Server Component)
-│   │   ├── page.tsx            # Home page (Client Component)
-│   │   ├── globals.css         # Global styles
-│   │   └── page.module.css     # Component styles
-│   ├── public/                 # Static assets (served at root)
-│   ├── next.config.ts          # Next.js config (CRITICAL FILE)
-│   ├── tsconfig.json           # TypeScript config for Next.js
-│   └── eslint.config.mjs       # ESLint config
+src-next/lib/
+├── types/
+│   ├── calculator.types.ts         # Calculator interfaces & types
+│   └── protocol.types.ts           # Protocol interfaces & types
 │
-├── src-tauri/                  # Tauri Rust application
-│   ├── src/                    # Rust source code
-│   ├── icons/                  # Desktop app icons
-│   ├── Cargo.toml              # Rust dependencies
-│   └── tauri.conf.json         # Tauri config (CRITICAL FILE)
-│
-├── out/                        # Next.js build output (gitignored)
-├── package.json                # npm scripts & dependencies
-└── .gitignore                  # Includes Next.js build artifacts
+├── services/
+│   ├── calculator/
+│   │   ├── utils/
+│   │   │   ├── parser.ts           # String parsing (comma/space-separated)
+│   │   │   └── statistics.ts       # Statistical calculations
+│   │   ├── MeanCalculator.ts       # Mean calculator
+│   │   ├── SpineCalculator.ts      # Spine height loss calculator
+│   │   ├── VolumeCalculator.ts     # Prostate volume calculator
+│   │   ├── AdrenalWashoutCalculator.ts  # Adrenal washout calculator
+│   │   └── index.ts                # Public API exports
+│   │
+│   └── designcter/
+│       ├── utils/
+│       │   └── formatters.ts       # Date/string formatting utilities
+│       ├── templates/
+│       │   ├── ct-template.ts      # CT Mustache template
+│       │   └── mri-template.ts     # MRI Mustache template
+│       ├── protocol-data.ts        # Complete protocol database
+│       ├── Designer.ts             # Main protocol generator class
+│       └── index.ts                # Public API exports
 ```
 
-## Build Pipeline
-
-### Development Mode
-
-**Option 1: Desktop App**
-```bash
-npm run dev
-```
-Flow:
-1. Tauri reads `tauri.conf.json`
-2. Runs `beforeDevCommand`: `npm run dev:next`
-3. Next.js dev server starts at `http://localhost:3000`
-4. Tauri window opens pointing to `devUrl`
-
-**Option 2: Web Only**
-```bash
-npm run dev:next
-```
-Flow:
-1. Next.js dev server at `http://localhost:3000`
-2. No Tauri window (browser only)
-3. Faster iteration for UI development
-
-### Production Build
-
-```bash
-npm run build
-```
-Flow:
-1. Tauri reads `tauri.conf.json`
-2. Runs `beforeBuildCommand`: `npm run build:next`
-3. Next.js generates static files to `src-next/out/`
-4. Tauri bundles files from `frontendDist: "../src-next/out"`
-5. Creates platform-specific installer
-
-## Key Configuration Files
-
-### `src-next/next.config.ts`
-
-```typescript
-const isProd = process.env.NODE_ENV === 'production';
-const internalHost = process.env.TAURI_DEV_HOST || 'localhost';
-
-const nextConfig = {
-  output: 'export',          // ← MUST be 'export' for Tauri
-  images: {
-    unoptimized: true,       // ← MUST be true for static export
-  },
-  assetPrefix: isProd ? undefined : `http://${internalHost}:3000`,
-};
-```
-
-**DO NOT change:**
-- `output: 'export'`
-- `images.unoptimized: true`
-
-### `src-tauri/tauri.conf.json`
-
-```json
-{
-  "build": {
-    "beforeDevCommand": "npm run dev:next",
-    "beforeBuildCommand": "npm run build:next",
-    "frontendDist": "../src-next/out",
-    "devUrl": "http://localhost:3000"
-  }
-}
-```
-
-**Key points:**
-- `frontendDist` must point to Next.js output directory
-- Commands must match package.json scripts
-
-### `package.json`
-
-```json
-{
-  "scripts": {
-    "dev": "tauri dev",              // Desktop app with hot reload
-    "dev:next": "cd src-next && next dev",  // Web-only dev mode
-    "build": "tauri build",          // Build desktop app
-    "build:next": "cd src-next && next build"  // Build static export
-  }
-}
-```
-
-**Script naming convention:**
-- Base command: Full Tauri app
-- `:next` suffix: Next.js-specific
-
-## Common Development Tasks
-
-### Adding a New Page
-
-1. Create `src-next/app/newpage/page.tsx`:
-```tsx
-'use client';
-
-export default function NewPage() {
-  return <div>New Page</div>;
-}
-```
-
-2. Add navigation:
-```tsx
-import Link from 'next/link';
-
-<Link href="/newpage">Go to New Page</Link>
-```
-
-### Adding Client-Side Data Fetching
-
-```tsx
-'use client';
-
-import { useEffect, useState } from 'react';
-
-export default function Page() {
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    fetch('https://api.example.com/data')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  return <div>{JSON.stringify(data)}</div>;
-}
-```
-
-### Using Tauri APIs
-
-```tsx
-'use client';
-
-import { invoke } from '@tauri-apps/api/core';
-
-export default function TauriFeature() {
-  const handleClick = async () => {
-    const result = await invoke('greet', { name: 'World' });
-    console.log(result);
-  };
-
-  return <button onClick={handleClick}>Call Tauri</button>;
-}
-```
-
-### Adding Environment Variables
-
-1. Create `.env.local`:
-```bash
-NEXT_PUBLIC_API_URL=https://api.example.com
-```
-
-2. Use in code:
-```tsx
-const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-```
-
-**Remember:** Only `NEXT_PUBLIC_*` variables are available in browser.
-
-## What NOT to Do
-
-### ❌ Don't Add API Routes
-
-```tsx
-// ❌ This will NOT work
-// app/api/users/route.ts
-export async function GET() {
-  return Response.json({ users: [] });
-}
-```
-
-**Why:** API routes require a Node.js server. Use external APIs or Tauri commands instead.
-
-### ❌ Don't Use Server-Only Features
-
-```tsx
-// ❌ This will NOT work
-import fs from 'fs';
-
-export default function Page() {
-  const data = fs.readFileSync('file.txt');
-  return <div>{data}</div>;
-}
-```
-
-**Why:** No Node.js runtime in static export. Use Tauri APIs for file system access.
-
-### ❌ Don't Export Metadata from Client Components
-
-```tsx
-// ❌ This will cause build error
-'use client';
-
-export const metadata = {
-  title: 'My Page'
-};
-```
-
-**Why:** Metadata only works in Server Components.
-
-### ❌ Don't Add `'use client'` to Layout with Metadata
-
-```tsx
-// ❌ Wrong
-'use client';
-
-export const metadata = { title: 'App' };
-
-export default function RootLayout({ children }) {
-  return <html><body>{children}</body></html>;
-}
-```
-
-```tsx
-// ✅ Correct
-export const metadata = { title: 'App' };
-
-export default function RootLayout({ children }) {
-  return <html><body>{children}</body></html>;
-}
-```
-
-## Debugging
-
-### Check Build Output
-
-```bash
-npm run build:next
-cd src-next
-ls -la out/
-```
-
-Should see:
-- `index.html`
-- `_next/` directory with static assets
-- Other HTML files for routes
-
-### Common Build Errors
-
-**Error: "You're trying to use a Server Component feature..."**
-- Check if component needs `'use client'`
-- Remove server-only imports
-- Use client-side alternatives
-
-**Error: "Cannot export metadata from 'use client'"**
-- Remove `'use client'` from layout
-- Move metadata to Server Component
-
-**Error: "API routes are not supported"**
-- Remove `app/api/` directory
-- Use external API or Tauri commands
-
-## Summary
-
-**Remember when working on this codebase:**
-1. This is CSR-only (no SSR)
-2. `output: 'export'` is non-negotiable
-3. No API routes or server features
-4. TypeScript strict mode enforced
-5. Two build targets: web + desktop
-6. Images are unoptimized
-7. Only `NEXT_PUBLIC_*` env vars work
-
-**When in doubt:** Check if the feature works with Next.js static export.
+## Key Implementation Details
+
+### TypeScript Best Practices
+- **Zero `any` types** - Full type safety with explicit types
+- **Class-based OOP** architecture for services
+- **Const assertions** for immutable protocol data
+- **Strict null/undefined handling** with optional chaining (`??`, `?.`)
+- **Comprehensive JSDoc** documentation on all public methods
+- **Barrel exports** (`index.ts`) for clean public APIs
+
+### Medical Domain Logic
+All business logic maintains 100% fidelity with the Flutter implementation:
+
+- **Spine Compression Severity:** <20% = "Less than mild", 20-25% = "Mild", 25-40% = "Moderate", 40%+ = "Moderate to severe" or "Severe"
+- **Prostate Volume Classification:** <25ml = "Normal", 25-40ml = "Prominent", 40ml+ = "Enlarged"
+- **Adrenal Washout:** APW = (enh-delayed)/(enh-nc)×100, RPW = (enh-delayed)/enh×100
+- **Protocol Templates:** Mustache-based with conditional sections for IV contrast, phase design, safety parameters
+
+### Offline-First Design
+- All protocol data bundled as TypeScript constants
+- No runtime API calls required
+- Compatible with Next.js static export mode
+- Works in hospital intranet environments without internet
+
+## TauriNext Template
+
+This repository uses the `TauriNext` template which has everything configured to build Next.js + Tauri applications.
+
+See `TauriNext.md` for detailed template documentation including:
+- Static export configuration (`output: 'export'`)
+- Build pipeline (dev/production)
+- TypeScript strict mode setup
+- Image handling (unoptimized)
+- Platform support (web + desktop)
+
+## Next Steps: UI Implementation
+
+The following UI components need to be built (refer to `_designcter_flutter/lib/widgets/` for Flutter reference):
+
+### 1. Calculator Pages
+- Mean Calculator UI (`app_mean.dart` reference)
+- Spine Height Loss Calculator UI (`app_spine.dart` reference)
+- Prostate Volume Calculator UI (`app_prostate_volume.dart` reference)
+- Adrenal Washout Calculator UI (`app_adrenal_washout_calculator.dart` reference)
+
+**Common Pattern:**
+- Input fields (left side)
+- Output field (right side)
+- Action buttons: Generate, Copy, Reset
+
+### 2. Protocol Design Pages
+- Category selection dropdown (Body, Neuro, Trauma)
+- Exam selection dropdown (dynamic based on category)
+- Protocol selection dropdown (dynamic based on exam)
+- Input form for protocol parameters (NPO time, eGFR, etc.)
+- Output display area
+- Action buttons: Generate, Copy, Reset
+
+### 3. Shared Components
+- Navigation (bottom tabs or sidebar)
+- Theme toggle (system/light/dark)
+- Copy to clipboard functionality
+- Form validation and error handling
+
+### 4. State Management
+Consider using:
+- React `useState` + `useReducer` for local form state
+- Context API for theme and navigation state
+- No external state library needed (simple domain)
+
+### 5. Styling
+Options:
+- CSS Modules (already configured in TauriNext)
+- Tailwind CSS (needs installation)
+- MUI/Material-UI (needs installation)
+- Styled-components (needs installation)
+
+## Testing (Future)
+
+Unit tests should be added for:
+- Calculator business logic (Jest)
+- Designer template generation (Jest)
+- Parser edge cases (empty strings, invalid formats)
+- React components (Jest + React Testing Library)
+
+## Design Reference
+
+See `_design/` directory for UI mockups:
+- `DesignCTER-DesignTab.png` - Protocol design interface
+- `DesignCTER-Flutter-UI.png` - Overall Flutter app UI
+
+## Dependencies
+
+**Production:**
+- `mustache` ^4.2.0 - Template rendering
+- Next.js, React, Tauri (from TauriNext template)
+
+**Development:**
+- `@types/mustache` ^4.2.6 - TypeScript types
+- TypeScript, ESLint (from TauriNext template) 
