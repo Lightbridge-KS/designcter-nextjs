@@ -5,7 +5,7 @@
  * protocol data with user-provided parameters using Mustache templating.
  */
 
-import * as Mustache from "mustache";
+import Mustache from "mustache";
 import { PROTOCOL_INFO } from "./protocol-data";
 import { CT_TEMPLATE } from "./templates/ct-template";
 import { MRI_TEMPLATE } from "./templates/mri-template";

@@ -1,8 +1,6 @@
-# DesignCTER - Next.js
+# DesignCTER (NextJS + Tauri)
 
 This `designcter-nextjs` repository is an educational repository to create **Next.js** (Web app SPA with CSR) + **Tauri** (Desktop app) implementation of the existing `designcter` app written in Flutter.
-
-- Flutter `designcter` app main logic source code is provided at `_designcter_flutter/`
 
 ## Project Status
 
@@ -19,9 +17,24 @@ All core business logic has been successfully migrated from Flutter/Dart to Type
 
 **Location:** `src-next/lib/`
 
-### 🚧 Phase 2: UI Implementation (NEXT)
+### ✅ Phase 2: UI Implementation (COMPLETED)
 
-Need to build React UI components to utilize the completed business logic services.
+Complete Material UI-based interface has been built with **client-side rendering only** (`'use client'`).
+
+**Completed:**
+- MUI v7 theme configuration (brown/salmon matching Flutter)
+- Layout components (AppBar with theme toggle, Bottom navigation)
+- Protocol Design page with 3-level cascading dropdowns
+- All 4 calculator components with responsive layouts
+- Shared action buttons (Generate, Copy, Reset)
+- Complete integration with business logic services
+- Zero TypeScript compilation errors (strict mode)
+
+**Location:** `src-next/components/`, `src-next/app/page.tsx`
+
+### 🚧 Phase 3: Enhancements & Testing (FUTURE)
+
+Optional improvements and testing infrastructure.
 
 ## Business Logic Architecture
 
@@ -110,13 +123,18 @@ const protocolInfo = PROTOCOL_INFO.ct.ct_whole_abd_routine;
 // { examName, protocolName, useIVcontrast, phaseDesignText, contrastText }
 ```
 
-### Directory Structure
+### Business Logic Directory Structure
 
 ```
 src-next/lib/
 ├── types/
 │   ├── calculator.types.ts         # Calculator interfaces & types
-│   └── protocol.types.ts           # Protocol interfaces & types
+│   ├── protocol.types.ts           # Protocol interfaces & types
+│   └── ui.types.ts                 # UI component interfaces & types
+│
+├── theme/
+│   ├── theme.ts                    # MUI theme configuration
+│   └── ThemeProvider.tsx           # Client-side theme provider
 │
 ├── services/
 │   ├── calculator/
@@ -139,6 +157,80 @@ src-next/lib/
 │       ├── Designer.ts             # Main protocol generator class
 │       └── index.ts                # Public API exports
 ```
+
+## UI Component Architecture
+
+### Component Directory Structure
+
+```
+src-next/components/
+├── shared/                          # Reusable action buttons
+│   ├── GenerateButton.tsx          # Material button with Create icon
+│   ├── CopyButton.tsx              # IconButton with clipboard + snackbar
+│   └── ResetButton.tsx             # Outlined button with Refresh icon
+│
+├── layout/                          # Navigation and layout
+│   ├── AppBarWithTheme.tsx         # Top bar with theme toggle
+│   └── BottomNav.tsx               # Bottom tab navigation
+│
+├── design/                          # Protocol design components
+│   ├── ThreeLevelDropdowns.tsx     # Category → Exam → Protocol cascading
+│   ├── InputDesignFields.tsx       # Protocol parameter form fields
+│   └── OutputDisplay.tsx           # Readonly multiline output (23 rows)
+│
+├── calculator/                      # Calculator components
+│   ├── MeanCalculator.tsx          # Mean calculation UI
+│   ├── SpineCalculator.tsx         # Spine height loss UI
+│   ├── ProstateVolumeCalculator.tsx # Prostate volume UI
+│   └── AdrenalWashoutCalculator.tsx # Adrenal washout UI
+│
+└── pages/                           # Main page containers
+    ├── ProtocolDesignPage.tsx      # Design tab main page
+    └── CalculatorPage.tsx          # Calculate tab main page
+```
+
+### Key UI Features
+
+**Client-Side Rendering (CSR) Only:**
+- All components use `'use client'` directive
+- Compatible with Next.js static export (`output: 'export'`)
+- No SSR, no API routes - pure client-side React
+
+**Material Design UI:**
+- MUI v7.3.4 with brown/salmon color scheme matching Flutter
+- Roboto font (300, 400, 500, 700 weights)
+- Light/dark theme toggle with Context API
+- Responsive layouts (mobile-first with flexbox)
+
+**Responsive Design:**
+- Desktop: Side-by-side layouts (Input left, Output right)
+- Mobile: Stacked vertical layouts
+- Uses `sx={{ flexDirection: { xs: 'column', md: 'row' } }}`
+
+**User Interactions:**
+- Cascading dropdowns with auto-disable logic
+- Copy to clipboard with browser Clipboard API
+- Snackbar feedback for user actions
+- Enter key triggers calculations
+- Independent state per calculator (Reset doesn't affect others)
+
+**State Management:**
+- Local `useState` for form state
+- Context API for theme mode
+- Direct callback for parent-child communication (no useEffect)
+- No external state library needed
+
+### Implementation Notes
+
+**Fixed Issues During Development:**
+1. **Grid API Compatibility**: MUI v7 changed Grid API - migrated to Box flexbox layouts
+2. **useEffect Re-render Loop**: Removed useEffect with callback dependencies, moved to direct calls in handlers
+3. **Mustache Import**: Changed from `import * as Mustache` to `import Mustache` for ES module compatibility
+
+**Type Safety:**
+- Zero `any` types throughout UI codebase
+- Explicit interfaces for all component props
+- Strict TypeScript compilation passes
 
 ## Key Implementation Details
 
@@ -175,68 +267,48 @@ See `TauriNext.md` for detailed template documentation including:
 - Image handling (unoptimized)
 - Platform support (web + desktop)
 
-## Next Steps: UI Implementation
+## Running the Application
 
-The following UI components need to be built (refer to `_designcter_flutter/lib/widgets/` for Flutter reference):
+### Development Mode
+```bash
+# Start Next.js development server (web only)
+npm run dev:next
 
-### 1. Calculator Pages
-- Mean Calculator UI (`app_mean.dart` reference)
-- Spine Height Loss Calculator UI (`app_spine.dart` reference)
-- Prostate Volume Calculator UI (`app_prostate_volume.dart` reference)
-- Adrenal Washout Calculator UI (`app_adrenal_washout_calculator.dart` reference)
+# Start Tauri development mode (desktop app)
+npm run dev
+```
 
-**Common Pattern:**
-- Input fields (left side)
-- Output field (right side)
-- Action buttons: Generate, Copy, Reset
+### Build for Production
+```bash
+# Build Next.js app (static export)
+npm run build:next
 
-### 2. Protocol Design Pages
-- Category selection dropdown (Body, Neuro, Trauma)
-- Exam selection dropdown (dynamic based on category)
-- Protocol selection dropdown (dynamic based on exam)
-- Input form for protocol parameters (NPO time, eGFR, etc.)
-- Output display area
-- Action buttons: Generate, Copy, Reset
+# Build Tauri desktop app
+npm run build
+```
 
-### 3. Shared Components
-- Navigation (bottom tabs or sidebar)
-- Theme toggle (system/light/dark)
-- Copy to clipboard functionality
-- Form validation and error handling
+The app will be available at `http://localhost:3000` in development mode.
 
-### 4. State Management
-Consider using:
-- React `useState` + `useReducer` for local form state
-- Context API for theme and navigation state
-- No external state library needed (simple domain)
+## Future Enhancements (Phase 3)
 
-### 5. Styling
-Options:
-- CSS Modules (already configured in TauriNext)
-- Tailwind CSS (needs installation)
-- MUI/Material-UI (needs installation)
-- Styled-components (needs installation)
+### Potential Improvements
+1. **Form Validation**
+   - Add input validation for numeric fields (eGFR, HU values)
+   - Display error messages for invalid inputs
+   - Disable Generate button until valid inputs provided
 
-## Testing (Future)
+2. **Enhanced UX**
+   - Add loading indicators during calculations
+   - Implement keyboard shortcuts (Ctrl+Enter to Generate)
+   - Add tooltips for medical terminology
+   - Persist recent selections to localStorage
 
-Unit tests should be added for:
-- Calculator business logic (Jest)
-- Designer template generation (Jest)
-- Parser edge cases (empty strings, invalid formats)
-- React components (Jest + React Testing Library)
+3. **Accessibility**
+   - ARIA labels for screen readers
+   - Keyboard navigation improvements
+   - High contrast theme option
 
-## Design Reference
-
-See `_design/` directory for UI mockups:
-- `DesignCTER-DesignTab.png` - Protocol design interface
-- `DesignCTER-Flutter-UI.png` - Overall Flutter app UI
-
-## Dependencies
-
-**Production:**
-- `mustache` ^4.2.0 - Template rendering
-- Next.js, React, Tauri (from TauriNext template)
-
-**Development:**
-- `@types/mustache` ^4.2.6 - TypeScript types
-- TypeScript, ESLint (from TauriNext template) 
+4. **Testing**
+   - Unit tests for UI components (Jest + React Testing Library)
+   - E2E tests for user flows (Playwright)
+   - Visual regression tests
